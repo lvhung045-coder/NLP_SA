@@ -62,11 +62,13 @@ Mô hình `MultiTaskBertModel` được huấn luyện trên **20.000 mẫu câu
 
 ```text
 ├── .gitattributes                         # Theo dõi tệp trọng số lớn bằng Git LFS
+├── .gitignore                             # Bỏ qua key, CSDL, cache (xem mục "Tệp không có trong repo")
 ├── README.md
 └── SA/
     ├── Code/
     │   ├── web_app.py                     # Backend FastAPI (Multi-Tenant, Auth, Queue, API)
     │   ├── GUI.py                         # Giao diện Desktop Tkinter (tùy chọn cục bộ)
+    │   ├── Model/                         # Mô hình Keras đời đầu (.h5, history.pkl), không dùng cho bản web
     │   └── web_ui/
     │       ├── index.html                 # Giao diện Web (Auth, Bảng CSKH, Biểu đồ, Kiểm chứng, Gemini)
     │       ├── style.css
@@ -75,8 +77,7 @@ Mô hình `MultiTaskBertModel` được huấn luyện trên **20.000 mẫu câu
     │   ├── intent/
     │   │   ├── dataset_vi_20000_raw.json  # Dữ liệu thô 20.000 mẫu
     │   │   └── dataset_vi_20000.json      # Dữ liệu đã tách từ chuẩn hóa
-    │   ├── topics_config.json             # Từ khóa chủ đề mặc định theo ngành
-    │   └── gemini_config.json             # Cấu hình Gemini kế thừa cho shop đầu tiên (tùy chọn)
+    │   └── topics_config.json             # Từ khóa chủ đề mặc định theo ngành
     ├── DOTA/
     │   ├── config.py                      # Đường dẫn, siêu tham số, bảng nhãn
     │   ├── database.py                    # SQLite (7 bảng) & mã hóa API key
@@ -91,25 +92,47 @@ Mô hình `MultiTaskBertModel` được huấn luyện trên **20.000 mẫu câu
     │   ├── predict_bert.py                # Lõi suy luận BertPredictor (đơn câu & theo lô)
     │   ├── interactive_test.py            # Kiểm thử nhanh qua Terminal
     │   └── Model/
-    │       ├── BertSentiment/             # Trọng số mô hình (pytorch_model.bin) & Tokenizer
+    │       ├── BertSentiment/             # Trọng số mô hình (model.safetensors, Git LFS) & Tokenizer
     │       ├── training_history.json
     │       └── test_indices.json
+    ├── Graph_minitab/                     # Tệp Minitab dùng cho báo cáo
+    ├── images/                            # Ảnh/biểu tượng giao diện Desktop
     ├── img_graph/                         # Biểu đồ huấn luyện & sơ đồ CSDL
+    ├── Bao_cao_Du_an_BERT.md              # Báo cáo dự án
+    ├── Train_PhoBERT_Colab.ipynb          # Notebook huấn luyện trên Google Colab
+    ├── check_intents.py                   # Script kiểm tra dữ liệu nhãn
     └── requiments.txt                     # Danh sách thư viện cơ bản
 ```
+
+---
+
+## 🔒 Tệp không có trong repo
+
+Vì lý do bảo mật và dung lượng, các tệp sau được liệt kê trong `.gitignore` nên **không** có trên GitHub:
+
+| Tệp | Lý do | Cách có được |
+| :--- | :--- | :--- |
+| `SA/Data/gemini_config.json` | Chứa Gemini API Key | Không cần tạo thủ công: nhập key trong mục **Cấu hình** của giao diện Web (Chủ shop), hoặc đặt biến môi trường `GEMINI_API_KEY` |
+| `SA/Data/.server_secret` | Khóa bí mật cục bộ của máy chủ | Tạo riêng trên từng máy, không chia sẻ |
+| `SA/Data/phobert_analytics.db`, `*.db.sql` | CSDL chứa dữ liệu thật của người dùng | Được tạo cục bộ khi chạy ứng dụng và đăng ký cửa hàng |
+| `__pycache__/`, `*.pyc`, `.idea/` | Tệp sinh tự động | Tự sinh khi chạy |
+
+> **Không bao giờ commit API Key hoặc tệp CSDL lên GitHub.** Nếu lỡ lộ key, hãy thu hồi và tạo key mới trong Google AI Studio.
 
 ---
 
 ## ⚙️ Cài đặt môi trường
 
 ### 1. Clone repository (kèm Git LFS để tải trọng số mô hình)
-Vì file trọng số mô hình có dung lượng lớn (~515 MB) và được lưu qua [Git LFS](https://git-lfs.com/), hãy cài Git LFS trước khi clone:
+Tệp trọng số mô hình (`model.safetensors`, ~515 MB) được lưu qua [Git LFS](https://git-lfs.com/), hãy cài Git LFS trước khi clone:
 
 ```bash
 git lfs install
-git clone https://github.com/lvhung045-coder/Tri-Tue-Nhan-Tao.git
-cd Tri-Tue-Nhan-Tao/SA
+git clone https://github.com/lvhung045-coder/NLP_SA.git
+cd NLP_SA/SA
 ```
+
+> **Lưu ý:** Không tải bằng nút *Download ZIP* của GitHub, vì ZIP chỉ chứa tệp con trỏ LFS nhỏ chứ không phải mô hình thật. Gói miễn phí của GitHub LFS giới hạn 1 GB băng thông mỗi tháng, nên nếu clone quá nhiều lần có thể tạm thời không tải được mô hình.
 
 ### 2. Tạo môi trường ảo & cài đặt thư viện
 ```powershell
