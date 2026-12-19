@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoBERT Analytics — Phân tích Sắc thái &amp; Cảm xúc Văn bản</title>
+  <link rel="stylesheet" href="/static/style.css?v=3.1" />
+</head>
+<body>
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <section id="authView" class="auth-shell hidden">
+    <div class="card auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <path d="M8 9h8M8 13h5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PhoBERT Analytics <span class="tag-pill">Multi-Tenant</span></div>
+          <div class="brand-sub">Hệ thống Phân tích Phản hồi Khách hàng đa cửa hàng • Lưu trữ lịch sử theo shop</div>
+        </div>
+      </div>
+
+      <div class="seg-tabs auth-tabs">
+        <button class="seg-tab active" data-auth-tab="login">Đăng nhập</button>
+        <button class="seg-tab" data-auth-tab="regShop">Tạo cửa hàng mới</button>
+        <button class="seg-tab" data-auth-tab="regStaff">Tham gia bằng Mã mời</button>
+      </div>
+
+      <div id="authErrBox" class="callout-warn hidden" style="margin:12px 0 0;"></div>
+
+      <form id="loginForm" class="auth-form active" autocomplete="on">
+        <div class="form-group"><label>Tên đăng nhập:</label><input id="loginUser" type="text" class="input-ctrl" required /></div>
+        <div class="form-group"><label>Mật khẩu:</label><input id="loginPass" type="password" class="input-ctrl" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;">Đăng nhập</button>
+      </form>
+
+      <form id="regShopForm" class="auth-form">
+        <div class="form-group"><label>Tên cửa hàng / Doanh nghiệp:</label><input id="regShopName" type="text" class="input-ctrl" placeholder="VD: Shop Thời trang An Nhiên" required /></div>
+        <div class="form-group"><label>Ngành hàng mặc định:</label><select id="regShopIndustry" class="select-ctrl"></select></div>
+        <div class="map-grid">
+          <div class="form-group"><label>Họ tên Chủ shop:</label><input id="regOwnerFull" type="text" class="input-ctrl" placeholder="Nguyễn Văn A" /></div>
+          <div class="form-group"><label>Tên đăng nhập (>= 3 ký tự):</label><input id="regOwnerUser" type="text" class="input-ctrl" required /></div>
+        </div>
+        <div class="form-group"><label>Mật khẩu (>= 6 ký tự):</label><input id="regOwnerPass" type="password" class="input-ctrl" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;">Tạo cửa hàng &amp; Đăng nhập (Chủ shop)</button>
+      </form>
+
+      <form id="regStaffForm" class="auth-form">
+        <div class="form-group"><label>Mã mời cửa hàng (do Chủ shop cung cấp):</label><input id="regInviteCode" type="text" class="input-ctrl" placeholder="VD: A1B2C3D4" required /></div>
+        <div class="map-grid">
+          <div class="form-group"><label>Họ tên nhân viên CSKH:</label><input id="regStaffFull" type="text" class="input-ctrl" placeholder="Trần Thị B" /></div>
+          <div class="form-group"><label>Tên đăng nhập (>= 3 ký tự):</label><input id="regStaffUser" type="text" class="input-ctrl" required /></div>
+        </div>
+        <div class="form-group"><label>Mật khẩu (>= 6 ký tự):</label><input id="regStaffPass" type="password" class="input-ctrl" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px;">Tham gia cửa hàng (Nhân viên CSKH)</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- GIAO DIỆN CHÍNH SAU KHI ĐĂNG NHẬP -->
+  <div id="appShell" class="hidden">
+  <!-- TOP NAVBAR (căn thẳng max-width 1380px với nội dung) -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <path d="M8 9h8M8 13h5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PhoBERT Analytics <span class="tag-pill">Multi-Tenant</span></div>
+          <div class="brand-sub">Hệ thống Phân tích Phản hồi Khách hàng đa cửa hàng • Lưu trữ lịch sử theo shop</div>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <span id="userBadge" class="user-badge"></span>
+        <button id="btnOpenSessions" class="btn btn-subtle btn-sm">Lịch sử phiên</button>
+        <button id="btnOpenStaff" class="btn btn-subtle btn-sm hidden">Nhân sự</button>
+        <div class="nav-subtle-group">
+          <label class="nav-label" for="industrySelect">Ngành:</label>
+          <select id="industrySelect" class="select-subtle"></select>
+          <button id="btnOpenSettings" class="btn btn-subtle btn-sm" title="Cấu hình tham số &amp; bộ từ khóa chủ đề">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            Cấu hình
+          </button>
+        </div>
+        <div id="modelStatusPill" class="status-pill loading">
+          <span class="dot"></span>
+          <span id="modelStatusText">Đang tải PhoBERT...</span>
+        </div>
+        <button id="btnOpenPwd" class="btn btn-subtle btn-sm" title="Đổi mật khẩu">Đổi MK</button>
+        <button id="btnLogout" class="btn btn-subtle btn-sm">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- INPUT SECTION -->
+    <section class="card input-card">
+      <div class="tab-header">
+        <div class="seg-tabs">
+          <button class="seg-tab active" data-input-tab="direct">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Nhập / Dán văn bản
+          </button>
+          <button class="seg-tab" data-input-tab="file">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            Tải tệp (.csv, .txt, .xlsx)
+          </button>
+        </div>
+        <span id="lineCountHint" class="muted-text">0 dòng</span>
+      </div>
+
+      <div id="panelDirect" class="input-panel active">
+        <textarea id="txtDirect" class="textarea-main" rows="6"
+          placeholder="Dán 1 nhận xét hoặc nhiều dòng đánh giá của khách hàng (mỗi dòng 1 đánh giá)..."></textarea>
+        <!-- Nút chính đặt ngay bên trái cạnh cụm thao tác để gần tầm mắt -->
+        <div class="input-actions">
+          <div class="left-actions">
+            <button id="btnAnalyzeDirect" class="btn btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              Phân tích ngay
+            </button>
+            <button id="btnFillSample" class="btn btn-secondary">Nạp mẫu kiểm thử</button>
+            <button id="btnClearInput" class="btn btn-ghost">Xóa ô nhập</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panelFile" class="input-panel">
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="fileInput" accept=".csv,.txt,.xlsx,.xlsm" hidden />
+          <div class="drop-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="drop-title">Kéo thả tệp đánh giá vào đây hoặc <span class="link-text">chọn tệp từ máy</span></div>
+          <div class="drop-sub">Hỗ trợ .csv (tự nhận dấu phân cách), .txt (mỗi dòng 1 câu), .xlsx (chọn sheet &amp; ánh xạ cột)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRESS STRIP -->
+    <section id="progressStrip" class="card progress-card hidden">
+      <div class="progress-top">
+        <span id="progressText" class="progress-title">Đang chuẩn bị...</span>
+        <button id="btnCancelJob" class="btn btn-danger-soft btn-sm">Dừng</button>
+      </div>
+      <div class="progress-track">
+        <div id="progressBarFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- THANH HIỂN THỊ PHIÊN PHÂN TÍCH ĐANG MỞ -->
+    <div id="activeSessionBanner" class="session-banner hidden">
+      <span id="activeSessionInfo">Chưa chọn phiên phân tích</span>
+      <button id="btnBannerSessions" class="btn btn-secondary btn-sm">Chọn / Mở phiên cũ</button>
+    </div>
+
+    <!-- MAIN WORKSPACE TABS (icon line đồng nhất) -->
+    <nav class="workspace-tabs">
+      <button class="ws-tab active" data-ws-tab="table">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        Bảng kết quả &amp; CSKH <span id="badgeCount" class="count-badge">0</span>
+      </button>
+      <button class="ws-tab" data-ws-tab="charts">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Thống kê &amp; Biểu đồ
+      </button>
+      <button class="ws-tab" data-ws-tab="verify">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Kiểm chứng &amp; Độ chính xác
+      </button>
+      <button class="ws-tab" data-ws-tab="solutions">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+        Giải pháp (Gemini AI)
+      </button>
+    </nav>
+
+    <!-- TAB A: BẢNG KẾT QUẢ & CSKH -->
+    <section id="wsTable" class="ws-panel active">
+      <!-- Thanh thu gọn bộ lọc khi ít hơn 5 kết quả -->
+      <div id="filterCompactNotice" class="card compact-filter-bar hidden">
+        <span class="muted-text">Đang hiển thị ít kết quả — bộ lọc đã thu gọn cho dễ quan sát.</span>
+        <div class="compact-filter-actions">
+          <button id="btnExpandFilterNotice" class="btn btn-secondary btn-sm">Mở bộ lọc</button>
+          <button id="btnExportCsvQuick" class="btn btn-indigo-soft btn-sm">Xuất CSV</button>
+          <button id="btnExportXlsxQuick" class="btn btn-green-soft btn-sm">Xuất Excel</button>
+        </div>
+      </div>
+
+      <!-- Thanh bộ lọc gọn: 3 bộ lọc chính + Nâng cao thu/mở -->
+      <div id="filterCard" class="card filter-card hidden">
+        <div class="filter-main-row">
+          <div class="filter-controls-left">
+            <div class="flt-item">
+              <label>Sắc thái</label>
+              <select id="fltSent" class="select-ctrl sm"></select>
+            </div>
+            <div class="flt-item">
+              <label>Mức ưu tiên</label>
+              <select id="fltPriority" class="select-ctrl sm">
+                <option value="Tất cả">Tất cả</option>
+                <option value="Khẩn cấp">Khẩn cấp</option>
+                <option value="Cao">Cao</option>
+                <option value="Trung bình">Trung bình</option>
+                <option value="Thấp">Thấp</option>
+              </select>
+            </div>
+            <div class="flt-item">
+              <label>Trạng thái</label>
+              <select id="fltStatus" class="select-ctrl sm">
+                <option value="Tất cả">Tất cả</option>
+                <option value="Chưa xử lý">Chưa xử lý</option>
+                <option value="Đã xử lý">Đã xử lý</option>
+              </select>
+            </div>
+            <div class="flt-item flt-search">
+              <label>Tìm từ khóa</label>
+              <input id="searchInput" type="search" class="input-ctrl sm" placeholder="Tìm trong bình luận..." />
+            </div>
+          </div>
+
+          <div class="filter-controls-right">
+            <button id="btnUrgentToggle" class="btn btn-urgent-outline btn-sm">Cần xử lý gấp</button>
+            <button id="btnAdvFilterToggle" class="btn btn-secondary btn-sm">Bộ lọc nâng cao</button>
+            <button id="btnResetFilters" class="btn btn-outline-clear btn-sm hidden">Xóa lọc</button>
+          </div>
+        </div>
+
+        <!-- Bộ lọc nâng cao (ẩn mặc định) -->
+        <div id="advFilterRow" class="filter-adv-row hidden">
+          <div class="flt-item">
+            <label>Cảm xúc</label>
+            <select id="fltEmo" class="select-ctrl sm"></select>
+          </div>
+          <div class="flt-item">
+            <label>Chủ đề</label>
+            <select id="fltTopic" class="select-ctrl sm"><option value="Tất cả">Tất cả</option></select>
+          </div>
+          <div class="flt-item">
+            <label>Lệch sao</label>
+            <select id="fltMismatch" class="select-ctrl sm">
+              <option value="Tất cả">Tất cả</option>
+              <option value="Có lệch sao">Có lệch sao</option>
+              <option value="Lệch cao">Lệch cao</option>
+              <option value="Khớp">Khớp</option>
+            </select>
+          </div>
+          <div class="flt-item">
+            <label>Sắp xếp</label>
+            <select id="sortBy" class="select-ctrl sm">
+              <option value="urgency">Ưu tiên giảm dần</option>
+              <option value="stt">STT tăng dần</option>
+              <option value="conf">Độ tin cậy tăng dần</option>
+              <option value="star">Số sao tăng dần</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hàng hành động bảng (tên rõ ràng, không gây nhầm) -->
+        <div class="table-actions-row">
+          <div class="left-actions">
+            <button id="btnMarkSelected" class="btn btn-secondary btn-sm" disabled>Xử lý dòng đã tick (<span id="checkedCountText">0</span>)</button>
+            <button id="btnMarkFiltered" class="btn btn-secondary btn-sm">Hoàn tất tất cả đang lọc</button>
+          </div>
+          <div class="right-actions">
+            <button id="btnExportCsv" class="btn btn-indigo-soft btn-sm">Xuất CSV (BOM)</button>
+            <button id="btnExportXlsx" class="btn btn-green-soft btn-sm">Xuất Excel (.xlsx)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State có hướng dẫn khi chưa có dữ liệu -->
+      <div id="emptyGuideCard" class="card empty-guide-card">
+        <div class="empty-guide-inner">
+          <h3>Chưa có dữ liệu phân tích</h3>
+          <p class="muted-text">Công cụ giúp chủ shop &amp; CSKH phân loại nhanh sắc thái, cảm xúc, phát hiện lệch sao và gợi ý phản hồi cho đánh giá có sẵn.</p>
+          <div class="guide-steps">
+            <div class="guide-step"><span>1</span> Dán bình luận vào ô phía trên hoặc tải tệp <code>.csv / .xlsx / .txt</code></div>
+            <div class="guide-step"><span>2</span> Xem các ca cần xử lý gấp được tự động xếp lên đầu bảng</div>
+            <div class="guide-step"><span>3</span> Nhấp vào dòng hoặc bấm <strong>Sao chép</strong> để dán phản hồi cho khách</div>
+          </div>
+          <button id="btnQuickRunSample" class="btn btn-primary">Nạp 10 mẫu thử &amp; xem kết quả ngay</button>
+        </div>
+      </div>
+
+      <!-- Bảng dữ liệu -->
+      <div id="tableCard" class="card table-card hidden">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-chk"><input type="checkbox" id="chkSelectAll" title="Chọn tất cả trang này" /></th>
+                <th class="col-stt">STT</th>
+                <th class="col-text-hdr">Văn bản gốc</th>
+                <th class="col-star" title="Số sao khách hàng đánh giá (1–5 sao) nếu có trong tệp tải lên">Sao <span class="help-dot">?</span></th>
+                <th class="col-sent">Sắc thái</th>
+                <th class="col-conf" title="Xác suất softmax đầu ra của mô hình PhoBERT (không phải xác suất đúng thực tế)">Tin cậy <span class="help-dot">?</span></th>
+                <th class="col-emo">Cảm xúc</th>
+                <th class="col-topic">Chủ đề</th>
+                <th class="col-mismatch" title="Chênh lệch giữa số sao khách chấm và sắc thái mô hình dự đoán — giúp phát hiện mỉa mai hoặc bấm nhầm sao">Lệch sao <span class="help-dot">?</span></th>
+                <th class="col-prio">Mức ưu tiên</th>
+                <th class="col-reply-hdr">Gợi ý trả lời</th>
+                <th class="col-status">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar">
+          <span id="pageInfoText" class="muted-text">0 kết quả</span>
+          <div class="page-controls">
+            <button id="btnPrevPage" class="btn btn-secondary btn-sm">Trước</button>
+            <span id="pageNumText" class="page-num">Trang 1/1</span>
+            <button id="btnNextPage" class="btn btn-secondary btn-sm">Sau</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHI TIẾT & SOẠN TRẢ LỜI -->
+      <div id="detailCard" class="card detail-card hidden">
+        <div class="detail-grid">
+          <div class="detail-col">
+            <div class="detail-header">
+              <h3>Chi tiết đánh giá <span id="detailSttBadge" class="tag-pill"></span></h3>
+              <div id="detailMetaChips" class="chips-wrap"></div>
+            </div>
+            <div id="detailFullText" class="detail-text-box"></div>
+            <div id="detailNormRow" class="detail-norm-box"></div>
+            <div id="singleGeminiBox" class="gemini-single-box hidden"></div>
+          </div>
+          <div class="detail-col">
+            <div class="detail-header">
+              <h3>Gợi ý trả lời (không tự gửi)</h3>
+              <div class="reply-controls">
+                <input id="custNameInput" type="text" class="input-ctrl sm" value="bạn" placeholder="Tên khách" title="Biến {ten_khach}" />
+                <select id="toneSelect" class="select-ctrl sm">
+                  <option value="Thân thiện">Thân thiện</option>
+                  <option value="Trang trọng">Trang trọng</option>
+                </select>
+                <button id="btnRegenReply" class="btn btn-secondary btn-sm">Tạo lại</button>
+                <button id="btnGeminiSingle" class="btn btn-gemini btn-sm" title="Dùng Gemini AI tìm nguyên nhân gốc rễ, hành động nội bộ và câu trả lời riêng">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+                  Giải pháp Gemini AI
+                </button>
+              </div>
+            </div>
+            <textarea id="txtReplyEdit" class="textarea-reply" rows="4"></textarea>
+            <div class="reply-actions">
+              <span id="replyToast" class="toast-inline"></span>
+              <div class="reply-btns-right">
+                <button id="btnCopyReply" class="btn btn-primary btn-sm">Sao chép câu trả lời</button>
+                <button id="btnToggleDetailDone" class="btn btn-green-soft btn-sm">Đánh dấu Đã xử lý</button>
+              </div>
+            </div>
+            <div class="cskh-note-box">
+              <div class="cskh-note-row">
+                <label class="nav-label" for="detailAssignSelect">Phụ trách:</label>
+                <select id="detailAssignSelect" class="select-ctrl sm" style="min-width:150px;"></select>
+                <span id="detailHandledInfo" class="muted-text"></span>
+              </div>
+              <div class="cskh-note-row">
+                <input id="detailNoteInput" type="text" class="input-ctrl sm" style="flex:1;" placeholder="Ghi chú nội bộ CSKH (ví dụ: Đã gọi hoàn tiền)..." />
+                <button id="btnSaveNote" class="btn btn-secondary btn-sm">Lưu ghi chú</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB B: THỐNG KÊ & BIỂU ĐỒ -->
+    <section id="wsCharts" class="ws-panel">
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-title">Tổng đánh giá</div>
+          <div id="kpiTotal" class="kpi-value indigo">0</div>
+          <div id="kpiTotalSub" class="kpi-sub">Tiêu cực: 0 (0%)</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-title">Cần xử lý gấp</div>
+          <div id="kpiUrgent" class="kpi-value danger">0</div>
+          <div class="kpi-sub">Mức Khẩn cấp / Cao</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-title">Đã xử lý</div>
+          <div id="kpiDone" class="kpi-value success">0 / 0</div>
+          <div id="kpiDoneSub" class="kpi-sub">Còn lại: 0 chưa xử lý</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-title">Điểm sao trung bình</div>
+          <div id="kpiStar" class="kpi-value warn">—</div>
+          <div id="kpiStarSub" class="kpi-sub">Chưa ánh xạ cột sao</div>
+        </div>
+      </div>
+
+      <div class="chart-toolbar">
+        <div class="seg-tabs">
+          <button class="seg-tab chart-mode-btn active" data-chart-mode="overview">Tổng quan (Sắc thái / Cảm xúc / Chủ đề / Từ khóa)</button>
+          <button class="seg-tab chart-mode-btn" data-chart-mode="trends">Xu hướng Thời gian &amp; Theo Sản phẩm</button>
+        </div>
+        <span class="muted-text">* Tự động cập nhật theo bộ lọc ở Tab Bảng kết quả</span>
+      </div>
+
+      <div id="chartsGridOverview" class="charts-grid">
+        <div class="card chart-card"><h4>Phân bố Sắc thái</h4><div id="chartSentiment" class="chart-body"></div></div>
+        <div class="card chart-card"><h4>Phân bố 5 Cảm xúc</h4><div id="chartEmotion" class="chart-body"></div></div>
+        <div class="card chart-card"><h4>Chủ đề bị phàn nàn nhiều nhất</h4><div id="chartTopics" class="chart-body"></div></div>
+        <div class="card chart-card"><h4>Từ khóa nổi bật: (-) Tiêu cực vs (+) Tích cực</h4><div id="chartKeywords" class="chart-body"></div></div>
+      </div>
+
+      <div id="chartsGridTrends" class="charts-grid two-col hidden">
+        <div class="card chart-card"><h4>Xu hướng theo Thời gian</h4><div id="chartTimeTrend" class="chart-body"></div></div>
+        <div class="card chart-card"><h4>Top Sản phẩm có nhiều phản hồi tiêu cực</h4><div id="chartProductNeg" class="chart-body"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB C: KIỂM CHỨNG & ĐỘ CHÍNH XÁC -->
+    <section id="wsVerify" class="ws-panel">
+      <div class="callout-warn">
+        <strong>Lưu ý quan trọng:</strong> "Độ tin cậy (%)" hiển thị trong bảng là xác suất đầu ra (softmax) của mô hình PhoBERT,
+        <strong>không phải</strong> xác suất dự đoán đúng thực tế. Hãy đối chiếu với số sao hoặc nạp tập 100–200 đánh giá đã gán nhãn tay để kiểm chứng.
+      </div>
+
+      <div class="verify-grid">
+        <div class="card verify-card">
+          <div class="verify-hdr">
+            <h3>1. Đối chiếu Số sao ↔ Sắc thái dự đoán</h3>
+          </div>
+          <div id="starAgreeBox" class="verify-body muted-text">Chưa có dữ liệu phân tích.</div>
+        </div>
+
+        <div class="card verify-card">
+          <div class="verify-hdr">
+            <h3>2. Kiểm chứng bằng tệp gán nhãn tay (.csv / .xlsx)</h3>
+            <label class="btn btn-primary btn-sm" for="evalFileInput">Nạp tệp kiểm chứng</label>
+            <input type="file" id="evalFileInput" accept=".csv,.xlsx,.xlsm" hidden />
+          </div>
+          <div id="manualEvalBox" class="verify-body muted-text">
+            Nạp tệp chứa cột nội dung và ít nhất 1 cột nhãn thật (<code>sentiment</code> hoặc <code>emotion</code>) để tính Accuracy và Ma trận nhầm lẫn.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="wsSolutions" class="ws-panel">
+      <div class="card solutions-header-card">
+        <div class="solutions-header-info">
+          <h3>Đề xuất giải pháp vận hành &amp; CSKH bằng Gemini AI</h3>
+          <p id="solutionsScopeDesc">
+            Tổng hợp các nguyên nhân gốc rễ, vấn đề nổi cộm (giao hàng, chất lượng, lệch sao...) từ danh sách đánh giá đang lọc để Gemini đề xuất phương án xử lý cụ thể.
+            Dữ liệu chỉ được gửi lên Google Gemini API khi bạn bấm nút bên cạnh.
+          </p>
+          <div style="margin-top:8px;">
+            <span id="solutionsKeyStatus" class="gemini-key-status missing">Chưa kiểm tra Gemini API Key</span>
+          </div>
+        </div>
+        <div class="solutions-actions">
+          <button id="btnOpenCfgFromSolutions" class="btn btn-secondary btn-sm">Cấu hình API Key</button>
+          <button id="btnCopySolutionsMd" class="btn btn-secondary btn-sm hidden">Sao chép Markdown</button>
+          <button id="btnGenerateShopSolutions" class="btn btn-gemini">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+            Phân tích nguyên nhân &amp; Đề xuất giải pháp
+          </button>
+        </div>
+      </div>
+
+      <div id="solutionsLoading" class="solutions-loading hidden">
+        <div class="spinner"></div>
+        <span>Đang gửi bản tóm tắt vấn đề lên Gemini AI và xây dựng giải pháp cho shop...</span>
+      </div>
+
+      <div id="solutionsResultArea">
+        <div class="card empty-guide-card" style="padding:28px;">
+          <h4>Chưa có bản đề xuất giải pháp</h4>
+          <p style="color:var(--muted);margin:6px 0 0;font-size:13.5px;">
+            Hãy phân tích đánh giá trước, lọc ra nhóm đánh giá bạn quan tâm (ví dụ: <strong>Cần xử lý gấp</strong> hoặc theo chủ đề), sau đó bấm <strong>"Phân tích nguyên nhân &amp; Đề xuất giải pháp"</strong>.
+          </p>
+        </div>
+      </div>
+      <div id="solutionsHistoryBox" class="solutions-history-box hidden"></div>
+    </section>
+  </main>
+  </div><!-- /#appShell -->
+
+  <!-- MODAL ÁNH XẠ CỘT FILE -->
+  <div id="mappingModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Ánh xạ cột dữ liệu: <span id="mapFilename"></span></h3>
+        <button class="modal-close" data-close-modal="mappingModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="mapSheetRow" class="form-row hidden">
+          <label>Chọn Sheet (.xlsx):</label>
+          <select id="mapSheetSelect" class="select-ctrl"></select>
+        </div>
+        <div class="map-grid">
+          <div class="form-group">
+            <label>Cột nội dung (bắt buộc):</label>
+            <select id="mapTextCol" class="select-ctrl"></select>
+          </div>
+          <div class="form-group">
+            <label>Cột số sao (tùy chọn):</label>
+            <select id="mapStarCol" class="select-ctrl"></select>
+          </div>
+          <div class="form-group">
+            <label>Cột ngày (tùy chọn):</label>
+            <select id="mapDateCol" class="select-ctrl"></select>
+          </div>
+          <div class="form-group">
+            <label>Cột sản phẩm / mã đơn (tùy chọn):</label>
+            <select id="mapProdCol" class="select-ctrl"></select>
+          </div>
+        </div>
+        <label class="chk-line">
+          <input type="checkbox" id="mapSkipEmpty" checked />
+          <span>Bỏ dòng trống hoàn toàn (dòng chỉ có số sao được giữ vào nhóm riêng 'Chỉ có số sao')</span>
+        </label>
+        <div class="preview-title">Xem trước 5 dòng đầu (<span id="mapRowCount"></span>)</div>
+        <div class="table-scroll small-preview">
+          <table class="data-table compact" id="mapPreviewTable"></table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="mappingModal">Hủy</button>
+        <button id="btnConfirmFileAnalyze" class="btn btn-primary">Bắt đầu phân tích tệp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CẤU HÌNH -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Cấu hình hệ thống &amp; Từ khóa chủ đề</h3>
+        <button class="modal-close" data-close-modal="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="map-grid">
+          <div class="form-group">
+            <label>Tên shop ({ten_shop}):</label>
+            <input id="cfgShopName" type="text" class="input-ctrl" />
+          </div>
+          <div class="form-group">
+            <label>Ngưỡng tin cậy thấp (0–0.85):</label>
+            <input id="cfgLowConf" type="number" step="0.05" min="0" max="0.85" class="input-ctrl" />
+          </div>
+          <div class="form-group">
+            <label>Xử lý Emoji:</label>
+            <select id="cfgEmojiMode" class="select-ctrl">
+              <option value="label">Đổi sang nhãn chữ tiếng Việt (label)</option>
+              <option value="keep">Giữ nguyên emoji (keep)</option>
+              <option value="strip">Xóa bỏ emoji (strip)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Số dòng tối đa khi đọc tệp:</label>
+            <input id="cfgMaxRows" type="number" min="10" max="50000" class="input-ctrl" />
+          </div>
+          <div class="form-group">
+            <label>Batch size suy luận:</label>
+            <input id="cfgBatchSize" type="number" min="1" max="128" class="input-ctrl" />
+          </div>
+        </div>
+        <hr class="settings-divider" />
+        <div class="map-grid">
+          <div class="form-group">
+            <label>
+              Gemini API Key:
+              <span id="cfgGeminiKeyBadge" class="gemini-key-status missing" style="margin-left:6px;">Chưa có key</span>
+            </label>
+            <input id="cfgGeminiKey" type="password" class="input-ctrl" placeholder="Nhập API key mới (AIza... hoặc AQ....) để lưu/thay thế" autocomplete="off" />
+            <label class="chk-line" style="margin:4px 0 0;font-size:12px;color:var(--muted);">
+              <input id="cfgClearGeminiKey" type="checkbox" /> Xóa API key đã lưu
+            </label>
+          </div>
+          <div class="form-group">
+            <label>Model Gemini đề xuất giải pháp:</label>
+            <select id="cfgGeminiModel" class="select-ctrl"></select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Từ khóa chủ đề (mỗi dòng <code>Chủ đề: từ1, từ2...</code>):</label>
+          <textarea id="cfgTopicsText" class="textarea-code" rows="8"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="settingsModal">Đóng</button>
+        <button id="btnSaveSettings" class="btn btn-primary">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XUẤT BÁO CÁO -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="exportModalTitle">Xuất báo cáo</h3>
+        <button class="modal-close" data-close-modal="exportModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="radio-line"><input type="radio" name="exportScope" value="filtered" checked /> Danh sách đang lọc (<span id="expFilteredCnt">0</span> dòng)</label>
+        <label class="radio-line"><input type="radio" name="exportScope" value="all" /> Toàn bộ kết quả (<span id="expAllCnt">0</span> dòng)</label>
+        <label class="radio-line"><input type="radio" name="exportScope" value="unprocessed" /> Chỉ các dòng chưa xử lý (<span id="expUnprocCnt">0</span> dòng)</label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="exportModal">Hủy</button>
+        <button id="btnDoExport" class="btn btn-primary">Tải xuống</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ÁNH XẠ FILE KIỂM CHỨNG -->
+  <div id="evalMapModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Chọn cột nhãn thật</h3>
+        <button class="modal-close" data-close-modal="evalMapModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Cột nội dung:</label><select id="evalTextCol" class="select-ctrl"></select></div>
+        <div class="form-group"><label>Cột nhãn Sắc thái thật:</label><select id="evalSentCol" class="select-ctrl"></select></div>
+        <div class="form-group"><label>Cột nhãn Cảm xúc thật:</label><select id="evalEmoCol" class="select-ctrl"></select></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="evalMapModal">Hủy</button>
+        <button id="btnRunEvalMapped" class="btn btn-primary">Chạy kiểm chứng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LỊCH SỬ PHIÊN PHÂN TÍCH -->
+  <div id="sessionsModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Lịch sử các phiên phân tích của cửa hàng</h3>
+        <button class="modal-close" data-close-modal="sessionsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="sessionsListBox" class="muted-text">Đang tải danh sách phiên...</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="sessionsModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QUẢN LÝ NHÂN SỰ CSKH (CHỦ SHOP) -->
+  <div id="staffModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3>Quản lý nhân viên CSKH &amp; Mã mời</h3>
+        <button class="modal-close" data-close-modal="staffModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="invite-box">
+          <div>
+            <div style="font-size:12px;color:var(--muted);font-weight:600;">Mã mời nhân viên tham gia cửa hàng:</div>
+            <div id="staffInviteCode" class="invite-code-txt">—</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btnCopyInvite" class="btn btn-secondary btn-sm">Sao chép mã</button>
+            <button id="btnRotateInvite" class="btn btn-secondary btn-sm">Đổi mã mới</button>
+          </div>
+        </div>
+        <div class="card" style="padding:12px;margin-bottom:12px;background:#f8fafc;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Tạo nhanh tài khoản nhân viên CSKH</div>
+          <div class="map-grid" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end;">
+            <div class="form-group" style="margin:0;"><label>Họ tên:</label><input id="newStaffFull" type="text" class="input-ctrl sm" placeholder="Nguyễn Thị B" /></div>
+            <div class="form-group" style="margin:0;"><label>Tên đăng nhập:</label><input id="newStaffUser" type="text" class="input-ctrl sm" placeholder="cskh_b" /></div>
+            <div class="form-group" style="margin:0;"><label>Mật khẩu (>=6 ký tự):</label><input id="newStaffPass" type="password" class="input-ctrl sm" /></div>
+            <button id="btnAddStaff" class="btn btn-primary btn-sm">Thêm nhân viên</button>
+          </div>
+        </div>
+        <div id="staffListBox"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="staffModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐỔI MẬT KHẨU -->
+  <div id="pwdModal" class="modal-backdrop hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Đổi mật khẩu</h3>
+        <button class="modal-close" data-close-modal="pwdModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Mật khẩu hiện tại:</label><input id="pwdOld" type="password" class="input-ctrl" /></div>
+        <div class="form-group"><label>Mật khẩu mới (>= 6 ký tự):</label><input id="pwdNew" type="password" class="input-ctrl" /></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="pwdModal">Hủy</button>
+        <button id="btnSavePwd" class="btn btn-primary">Lưu mật khẩu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="globalToast" class="global-toast hidden"></div>
+  <script src="/static/app.js?v=3.1"></script>
+</body>
+</html>

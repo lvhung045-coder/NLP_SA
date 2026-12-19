@@ -1,0 +1,9 @@
+﻿gemini_config.json
+.server_secret
+*.db
+*.db.sql
+__pycache__/
+*.pyc
+SA/DOTA/Model/BertSentiment/pytorch_model.bin
+.git_backup/
+.idea/
